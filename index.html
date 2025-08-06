@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ara - Pomodoro Study Timer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(20px);
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            text-align: center;
+            width: 90%;
+            max-width: 500px;
+            margin: 20px;
+        }
+
+        @media (min-width: 768px) {
+            .container {
+                padding: 40px;
+                margin: 0;
+            }
+        }
+
+        .title {
+            font-size: 2rem;
+            margin-bottom: 10px;
+            color: white;
+            font-weight: bold;
+        }
+
+        @media (min-width: 768px) {
+            .title {
+                font-size: 2.5rem;
+            }
+        }
+
+        .subtitle {
+            font-size: 1rem;
+            margin-bottom: 30px;
+            opacity: 0.8;
+        }
+
+        .setup-screen {
+            display: block;
+        }
+
+        .timer-screen {
+            display: none;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+            text-align: left;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 500;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            font-size: 16px;
+            backdrop-filter: blur(10px);
+        }
+
+        .input-group input::placeholder {
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        .btn {
+            background: linear-gradient(45deg, #ff6b6b, #4ecdc4);
+            border: none;
+            padding: 12px 20px;
+            border-radius: 50px;
+            color: white;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 5px;
+            min-width: 100px;
+        }
+
+        @media (min-width: 768px) {
+            .btn {
+                padding: 15px 30px;
+                font-size: 16px;
+                margin: 10px;
+                min-width: auto;
+            }
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .timer-display {
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin: 20px 0;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        @media (min-width: 768px) {
+            .timer-display {
+                font-size: 4rem;
+                margin: 30px 0;
+            }
+        }
+
+        .session-info {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            font-size: 0.9rem;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        @media (min-width: 768px) {
+            .session-info {
+                font-size: 1.1rem;
+                flex-wrap: nowrap;
+                gap: 0;
+            }
+        }
+
+        .progress-container {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            height: 10px;
+            margin: 20px 0;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #ff6b6b, #4ecdc4);
+            border-radius: 10px;
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .motivation-message {
+            background: rgba(255, 255, 255, 0.15);
+            padding: 15px;
+            border-radius: 15px;
+            margin: 20px 0;
+            font-size: 1.1rem;
+            font-style: italic;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .status {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            font-weight: bold;
+        }
+
+        .status.work {
+            color: #ff6b6b;
+        }
+
+        .status.break {
+            color: #4ecdc4;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 10px;
+            border-radius: 15px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        @media (min-width: 768px) {
+            .stats {
+                padding: 15px;
+                flex-wrap: nowrap;
+                gap: 0;
+            }
+        }
+
+        .stat-item {
+            text-align: center;
+            flex: 1;
+            min-width: 80px;
+        }
+
+        .stat-value {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #4ecdc4;
+        }
+
+        @media (min-width: 768px) {
+            .stat-value {
+                font-size: 1.5rem;
+            }
+        }
+
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        .break-celebration {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1000;
+        }
+
+        .confetti {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background: #ff6b6b;
+            animation: confetti-fall 3s linear infinite;
+        }
+
+        .confetti:nth-child(odd) {
+            background: #4ecdc4;
+            animation-delay: 0.5s;
+        }
+
+        .confetti:nth-child(3n) {
+            background: #ffeaa7;
+            animation-delay: 1s;
+        }
+
+        @keyframes confetti-fall {
+            0% {
+                transform: translateY(-100vh) rotate(0deg);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(100vh) rotate(720deg);
+                opacity: 0;
+            }
+        }
+
+        .break-glow {
+            animation: breakGlow 2s ease-in-out infinite alternate;
+        }
+
+        @keyframes breakGlow {
+            from {
+                box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1), 
+                           0 0 50px rgba(78, 205, 196, 0.3);
+            }
+            to {
+                box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1), 
+                           0 0 80px rgba(78, 205, 196, 0.6),
+                           inset 0 0 30px rgba(78, 205, 196, 0.1);
+            }
+        }
+
+        .break-bounce {
+            animation: breakBounce 0.8s ease-in-out;
+        }
+
+        @keyframes breakBounce {
+            0%, 20%, 53%, 80%, 100% {
+                transform: translate3d(0,0,0) scale(1);
+            }
+            40%, 43% {
+                transform: translate3d(0,-15px,0) scale(1.1);
+            }
+            70% {
+                transform: translate3d(0,-7px,0) scale(1.05);
+            }
+            90% {
+                transform: translate3d(0,-2px,0) scale(1.02);
+            }
+        }
+
+        .shimmer {
+            background: linear-gradient(90deg, 
+                rgba(255, 255, 255, 0.1) 0%, 
+                rgba(255, 255, 255, 0.3) 50%, 
+                rgba(255, 255, 255, 0.1) 100%);
+            background-size: 200% 100%;
+            animation: shimmer 2s infinite;
+        }
+
+        @keyframes shimmer {
+            0% {
+                background-position: -200% 0;
+            }
+            100% {
+                background-position: 200% 0;
+            }
+        }
+
+        .break-notification {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            background: linear-gradient(45deg, #4ecdc4, #44a08d);
+            color: white;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+            z-index: 1001;
+            font-weight: bold;
+            font-size: 1.5rem;
+            text-align: center;
+            display: none;
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            min-width: 300px;
+        }
+
+        .break-notification.show {
+            display: block;
+            animation: dramaticBreakEntry 0.8s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+        }
+
+        @keyframes dramaticBreakEntry {
+            0% {
+                transform: translate(-50%, -50%) scale(0) rotate(-180deg);
+                opacity: 0;
+            }
+            50% {
+                transform: translate(-50%, -50%) scale(1.2) rotate(-90deg);
+                opacity: 0.8;
+            }
+            100% {
+                transform: translate(-50%, -50%) scale(1) rotate(0deg);
+                opacity: 1;
+            }
+        }
+
+        .break-notification::before {
+            content: '';
+            position: absolute;
+            top: -2px;
+            left: -2px;
+            right: -2px;
+            bottom: -2px;
+            background: linear-gradient(45deg, #ff6b6b, #4ecdc4, #66ff33, #ffcc33);
+            border-radius: 20px;
+            z-index: -1;
+            animation: rainbowBorder 2s linear infinite;
+        }
+
+        @keyframes rainbowBorder {
+            0% { filter: hue-rotate(0deg); }
+            100% { filter: hue-rotate(360deg); }
+        }
+
+        .break-notification-exit {
+            animation: dramaticBreakExit 0.5s ease-in forwards;
+        }
+
+        @keyframes dramaticBreakExit {
+            0% {
+                transform: translate(-50%, -50%) scale(1) rotate(0deg);
+                opacity: 1;
+            }
+            100% {
+                transform: translate(-50%, -50%) scale(0) rotate(180deg);
+                opacity: 0;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .break-notification {
+                padding: 20px;
+                font-size: 1.2rem;
+                min-width: 250px;
+            }
+        }
+
+        .credit {
+            position: fixed;
+            bottom: 5px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 0.8rem;
+            font-style: italic;
+            text-align: center;
+        }
+
+        @media (min-width: 768px) {
+            .credit {
+                bottom: 10px;
+                font-size: 0.9rem;
+            }
+        }
+
+        .timer-display.break-mode {
+            color: #4ecdc4;
+            text-shadow: 0 0 20px rgba(78, 205, 196, 0.5);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="break-celebration" id="breakCelebration"></div>
+        <div class="break-notification" id="breakNotification">
+            🎉 Break Time! You've earned it! 🎉
+        </div>
+
+        <div class="credit">Created by Andy Park</div>
+        <div class="setup-screen" id="setupScreen">
+            <h1 class="title">🍅 Ara</h1>
+            <p class="subtitle">Boost your productivity with focused study sessions</p>
+            
+            <div class="input-group">
+                <label for="maxSessions">Maximum Sessions:</label>
+                <input type="number" id="maxSessions" value="4" min="1" max="20" placeholder="Enter number of sessions">
+            </div>
+            
+            <div class="input-group">
+                <label for="workDuration">Work Duration (minutes):</label>
+                <input type="number" id="workDuration" value="25" min="1" max="60" placeholder="Work time in minutes">
+            </div>
+            
+            <div class="input-group">
+                <label for="breakDuration">Break Duration (minutes):</label>
+                <input type="number" id="breakDuration" value="5" min="1" max="30" placeholder="Break time in minutes">
+            </div>
+            
+            <button class="btn" onclick="startPomodoro()">Start Your Focus Journey! 🚀</button>
+        </div>
+
+        <div class="timer-screen" id="timerScreen">
+            <h1 class="title">🍅 Ara</h1>
+            
+            <div class="session-info">
+                <span>Session: <span id="currentSession">1</span> / <span id="totalSessions">4</span></span>
+                <span class="status" id="timerStatus">Work Time</span>
+            </div>
+            
+            <div class="timer-display" id="timerDisplay">25:00</div>
+            
+            <div class="progress-container">
+                <div class="progress-bar" id="progressBar"></div>
+            </div>
+            
+            <div class="motivation-message" id="motivationMessage">
+                Ready to crush your goals? Let's make every minute count! 💪
+            </div>
+            
+            <div class="controls">
+                <button class="btn" id="playPauseBtn" onclick="toggleTimer()">⏸️ Pause</button>
+                <button class="btn" onclick="skipSession()">⏭️ Skip</button>
+                <button class="btn" onclick="resetTimer()">🔄 Reset</button>
+            </div>
+            
+            <div class="stats">
+                <div class="stat-item">
+                    <div class="stat-value" id="completedSessions">0</div>
+                    <div>Completed</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="totalFocusTime">0</div>
+                    <div>Minutes</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="currentStreak">0</div>
+                    <div>Streak</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let timer = null;
+        let currentTime = 0;
+        let totalTime = 0;
+        let isRunning = false;
+        let isWorkSession = true;
+        let currentSession = 1;
+        let maxSessions = 4;
+        let workDuration = 25;
+        let breakDuration = 5;
+        let completedSessions = 0;
+        let totalFocusMinutes = 0;
+        let currentStreak = 0;
+
+        const motivationalMessages = {
+            work: [
+                "You're in the zone! Keep that momentum going! 🔥",
+                "Every minute of focus builds your future! 🌟",
+                "Deep work creates deep results. You've got this! 💪",
+                "Champions are made in moments like these! 🏆",
+                "Your dedication today shapes your tomorrow! ✨",
+                "Focus is your superpower - use it wisely! ⚡",
+                "Great things never come from comfort zones! 🚀",
+                "You're building the habit of excellence! 🎯",
+                "This focused time is an investment in yourself! 💎",
+                "Stay strong! You're closer to your goals! 🎖️"
+            ],
+            break: [
+                "Great job! Time to recharge those mental batteries! 🔋",
+                "You earned this break! Relax and refresh! 🌿",
+                "Stepping back helps you leap forward! 🦘",
+                "Rest is not a reward for work - it's a requirement! 😌",
+                "Take a deep breath - you're doing amazing! 🌸",
+                "Short breaks lead to long-term gains! 🌱",
+                "Recharge now to supercharge your next session! ⚡",
+                "This pause makes you stronger! 💪",
+                "Enjoy this moment of well-deserved rest! ☀️",
+                "You're balancing effort with wisdom! ⚖️"
+            ],
+            completion: [
+                "Incredible! You've completed all your sessions! 🎉",
+                "Mission accomplished! You're a productivity hero! 🦸‍♂️",
+                "What a champion! You stuck to your plan perfectly! 🏅",
+                "Outstanding focus today! You should be proud! 👏",
+                "You've mastered the art of focused work! 🎨",
+                "Consistency wins championships - and you just won! 🏆",
+                "From start to finish - pure determination! 💎",
+                "You've turned time into achievement! ⏰➡️🏆",
+                "Today's dedication becomes tomorrow's success! 🌟",
+                "Brilliant work! You've earned some celebration! 🎊"
+            ]
+        };
+
+        function startPomodoro() {
+            maxSessions = parseInt(document.getElementById('maxSessions').value);
+            workDuration = parseInt(document.getElementById('workDuration').value);
+            breakDuration = parseInt(document.getElementById('breakDuration').value);
+            
+            document.getElementById('setupScreen').style.display = 'none';
+            document.getElementById('timerScreen').style.display = 'block';
+            document.getElementById('totalSessions').textContent = maxSessions;
+            
+            initializeTimer();
+        }
+
+        function initializeTimer() {
+            currentTime = workDuration * 60;
+            totalTime = workDuration * 60;
+            isWorkSession = true;
+            updateDisplay();
+            showMotivationalMessage();
+            startTimer();
+        }
+
+        function startTimer() {
+            if (!timer) {
+                timer = setInterval(() => {
+                    if (currentTime > 0) {
+                        currentTime--;
+                        updateDisplay();
+                        updateProgressBar();
+                        
+                        // Show motivation message every 5 minutes during work sessions
+                        if (isWorkSession && currentTime % 300 === 0 && currentTime > 0) {
+                            showMotivationalMessage();
+                        }
+                    } else {
+                        completeSession();
+                    }
+                }, 1000);
+                isRunning = true;
+                document.getElementById('playPauseBtn').innerHTML = '⏸️ Pause';
+                document.getElementById('timerDisplay').classList.add('pulse');
+            }
+        }
+
+        function pauseTimer() {
+            clearInterval(timer);
+            timer = null;
+            isRunning = false;
+            document.getElementById('playPauseBtn').innerHTML = '▶️ Play';
+            document.getElementById('timerDisplay').classList.remove('pulse');
+        }
+
+        function toggleTimer() {
+            if (isRunning) {
+                pauseTimer();
+            } else {
+                startTimer();
+            }
+        }
+
+        function updateDisplay() {
+            const minutes = Math.floor(currentTime / 60);
+            const seconds = currentTime % 60;
+            const timerDisplay = document.getElementById('timerDisplay');
+            timerDisplay.textContent = 
+                `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            
+            const status = document.getElementById('timerStatus');
+            if (isWorkSession) {
+                status.textContent = 'Work Time';
+                status.className = 'status work';
+                timerDisplay.classList.remove('break-mode');
+            } else {
+                status.textContent = 'Break Time';
+                status.className = 'status break';
+                timerDisplay.classList.add('break-mode');
+            }
+        }
+
+        function triggerBreakCelebration() {
+            const container = document.querySelector('.container');
+            const celebration = document.getElementById('breakCelebration');
+            
+            // Add glow effect to container
+            container.classList.add('break-glow');
+            
+            // Add bounce animation
+            container.classList.add('break-bounce');
+            setTimeout(() => {
+                container.classList.remove('break-bounce');
+            }, 800);
+            
+            // Create confetti
+            createConfetti(celebration);
+            
+            // Add shimmer effect to progress bar
+            document.getElementById('progressBar').classList.add('shimmer');
+        }
+
+        function triggerCompletionCelebration() {
+            const container = document.querySelector('.container');
+            const celebration = document.getElementById('breakCelebration');
+            
+            // Intense glow for completion
+            container.classList.add('break-glow');
+            
+            // Multiple bounce animations
+            container.classList.add('break-bounce');
+            setTimeout(() => {
+                container.classList.remove('break-bounce');
+                container.classList.add('break-bounce');
+                setTimeout(() => {
+                    container.classList.remove('break-bounce');
+                }, 800);
+            }, 1000);
+            
+            // Extended confetti
+            createConfetti(celebration, 50);
+            setTimeout(() => createConfetti(celebration, 30), 1500);
+        }
+
+        function removeBreakEffects() {
+            const container = document.querySelector('.container');
+            const notification = document.getElementById('breakNotification');
+            container.classList.remove('break-glow');
+            document.getElementById('progressBar').classList.remove('shimmer');
+            document.getElementById('breakCelebration').innerHTML = '';
+            notification.classList.remove('show');
+        }
+
+        function createConfetti(container, count = 30) {
+            for (let i = 0; i < count; i++) {
+                const confetti = document.createElement('div');
+                confetti.className = 'confetti';
+                confetti.style.left = Math.random() * 100 + '%';
+                confetti.style.animationDelay = Math.random() * 3 + 's';
+                confetti.style.animationDuration = (Math.random() * 2 + 2) + 's';
+                container.appendChild(confetti);
+                
+                // Remove confetti after animation
+                setTimeout(() => {
+                    if (confetti.parentNode) {
+                        confetti.parentNode.removeChild(confetti);
+                    }
+                }, 5000);
+            }
+        }
+
+        function updateProgressBar() {
+            const progress = ((totalTime - currentTime) / totalTime) * 100;
+            document.getElementById('progressBar').style.width = progress + '%';
+        }
+
+        function showMotivationalMessage() {
+            const messages = isWorkSession ? motivationalMessages.work : motivationalMessages.break;
+            const randomMessage = messages[Math.floor(Math.random() * messages.length)];
+            const messageElement = document.getElementById('motivationMessage');
+            
+            messageElement.style.opacity = '0';
+            setTimeout(() => {
+                messageElement.textContent = randomMessage;
+                messageElement.style.opacity = '1';
+            }, 250);
+        }
+
+        function completeSession() {
+            pauseTimer();
+            
+            if (isWorkSession) {
+                completedSessions++;
+                totalFocusMinutes += workDuration;
+                currentStreak++;
+                updateStats();
+                
+                if (currentSession >= maxSessions) {
+                    // All sessions completed
+                    showCompletionMessage();
+                    triggerCompletionCelebration();
+                    return;
+                }
+                
+                // Switch to break - NOW show dramatic notification
+                isWorkSession = false;
+                currentTime = breakDuration * 60;
+                totalTime = breakDuration * 60;
+                
+                // Show dramatic break notification
+                const notification = document.getElementById('breakNotification');
+                notification.classList.remove('break-notification-exit');
+                notification.classList.add('show');
+                
+                setTimeout(() => {
+                    notification.classList.add('break-notification-exit');
+                    setTimeout(() => {
+                        notification.classList.remove('show', 'break-notification-exit');
+                    }, 500);
+                }, 12000);
+                
+                triggerBreakCelebration();
+            } else {
+                // Switch to next work session
+                isWorkSession = true;
+                currentSession++;
+                document.getElementById('currentSession').textContent = currentSession;
+                currentTime = workDuration * 60;
+                totalTime = workDuration * 60;
+                removeBreakEffects();
+            }
+            
+            updateDisplay();
+            updateProgressBar();
+            showMotivationalMessage();
+            startTimer();
+        }
+
+        function showCompletionMessage() {
+            const messages = motivationalMessages.completion;
+            const randomMessage = messages[Math.floor(Math.random() * messages.length)];
+            document.getElementById('motivationMessage').textContent = randomMessage;
+            document.getElementById('timerStatus').textContent = 'All Done!';
+            document.getElementById('timerStatus').className = 'status';
+            document.getElementById('playPauseBtn').style.display = 'none';
+        }
+
+        function skipSession() {
+            pauseTimer();
+            completeSession();
+        }
+
+        function resetTimer() {
+            pauseTimer();
+            document.getElementById('setupScreen').style.display = 'block';
+            document.getElementById('timerScreen').style.display = 'none';
+            
+            // Reset all variables
+            currentSession = 1;
+            completedSessions = 0;
+            totalFocusMinutes = 0;
+            currentStreak = 0;
+            isWorkSession = true;
+            
+            document.getElementById('currentSession').textContent = '1';
+            document.getElementById('playPauseBtn').style.display = 'inline-block';
+            updateStats();
+        }
+
+        function updateStats() {
+            document.getElementById('completedSessions').textContent = completedSessions;
+            document.getElementById('totalFocusTime').textContent = totalFocusMinutes;
+            document.getElementById('currentStreak').textContent = currentStreak;
+        }
+
+        // Initialize stats display
+        updateStats();
+    </script>
+</body>
+</html>
